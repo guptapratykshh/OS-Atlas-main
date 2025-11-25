@@ -12,12 +12,15 @@ import {
   TrendingUp,
   Heart,
   Bell,
+  CreditCard,
 } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
 import { NavSecondary } from "@/components/nav-secondary"
 import { NavUser } from "@/components/nav-user"
 import { useAuth } from "@/contexts/AuthContext"
+import { useSubscription } from "@/hooks/useSubscription"
+import { FeatureBadge } from "@/components/FeatureBadge"
 import {
   Sidebar,
   SidebarContent,
@@ -30,42 +33,50 @@ import {
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user, isAuthenticated } = useAuth()
+  const subscription = useSubscription()
 
   const navMain = [
     {
       title: "Organizations",
       url: "/dashboard/organizations",
       icon: Building2,
+      feature: "free" as const,
     },
     {
       title: "Timeline",
       url: "/dashboard/timeline",
       icon: Calendar,
+      feature: "free" as const,
     },
     {
       title: "Programs",
       url: "/dashboard/programs/compare",
       icon: GitCompare,
+      feature: "free" as const,
     },
     {
       title: "Statistics",
       url: "/dashboard/statistics",
       icon: BarChart3,
+      feature: "pro" as const,
     },
     {
       title: "Analytics",
       url: "/dashboard/analytics",
       icon: TrendingUp,
+      feature: "pro" as const,
     },
     {
       title: "Wishlist",
       url: "/dashboard/wishlist",
       icon: Heart,
+      feature: "pro" as const,
     },
     {
       title: "Showcase",
       url: "/dashboard/showcase",
       icon: Award,
+      feature: "premium" as const,
     },
   ]
 
@@ -74,6 +85,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       title: "Alerts",
       url: "/settings/alerts",
       icon: Bell,
+    },
+    {
+      title: "Payments",
+      url: "/dashboard/payments",
+      icon: CreditCard,
     },
   ]
 

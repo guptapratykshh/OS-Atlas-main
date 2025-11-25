@@ -4,6 +4,7 @@ import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { AuthProvider } from "@/contexts/AuthContext"
 import { ActivityTracker } from "@/components/ActivityTracker"
+import { Toaster } from "@/components/ui/sonner"
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -113,6 +114,7 @@ export default function RootLayout({
           <AuthProvider>
             <ActivityTracker />
             {children}
+            <Toaster />
           </AuthProvider>
         </ThemeProvider>
       </body>

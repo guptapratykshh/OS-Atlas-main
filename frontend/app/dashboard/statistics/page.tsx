@@ -32,6 +32,9 @@ import {
 } from "recharts"
 import { TreemapChart } from "@/components/statistics/TreemapChart"
 import { fetchStatistics, StatisticsResponse } from "@/lib/api"
+import { SubscriptionLock } from "@/components/SubscriptionLock"
+import { useSubscription } from "@/hooks/useSubscription"
+import { toast } from "sonner"
 
 // Cache for statistics data
 let allStatisticsCache: {
@@ -218,6 +221,7 @@ const TECH_COLORS = [
 export default function StatisticsPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const subscription = useSubscription()
 
   // Get initial state from URL params
   const [selectedProgram, setSelectedProgram] = useState<string>(
@@ -427,9 +431,18 @@ export default function StatisticsPage() {
     }))
   }, [stats])
 
-  // Download CSV function
+  // Download CSV function (Basic+ only)
   const downloadCSV = useCallback(
     (data: Record<string, unknown>[], filename: string) => {
+      // Check subscription for CSV export
+      if (!subscription.canAccess("pro")) {
+        toast.error("Pro Subscription Required", {
+          description: "CSV export is available for Basic subscribers. Subscribe to download data.",
+        })
+        router.push("/dashboard/subscription")
+        return
+      }
+
       if (!data || data.length === 0) return
 
       const headers = Object.keys(data[0])
@@ -456,8 +469,9 @@ export default function StatisticsPage() {
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
+      URL.revokeObjectURL(url)
     },
-    []
+    [subscription, router]
   )
 
   // Handle chart click to filter
@@ -490,8 +504,13 @@ export default function StatisticsPage() {
   )
 
   return (
-    <div className="min-h-screen bg-[#0A0416] p-4 md:p-8 font-sans text-white selection:bg-[#b026ff]/30 overflow-x-hidden">
-      <div className="max-w-[1600px] mx-auto space-y-8">
+    <SubscriptionLock
+      feature="pro"
+      featureName="Advanced Statistics"
+      description="Access comprehensive program statistics, trends, and data visualizations with a Basic subscription."
+    >
+      <div className="min-h-screen bg-[#0A0416] p-4 md:p-8 font-sans text-white selection:bg-[#b026ff]/30 overflow-x-hidden">
+        <div className="max-w-[1600px] mx-auto space-y-8">
 
         {/* Header Section */}
         <div className="relative mb-8">
@@ -797,5 +816,6 @@ export default function StatisticsPage() {
         ) : null}
       </div>
     </div>
+    </SubscriptionLock>
   )
 }

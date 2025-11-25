@@ -22,6 +22,9 @@ export interface IUser extends Document {
   emailVerificationOTP?: string;
   emailVerificationOTPExpires?: Date;
   totalActiveTime?: number; // in seconds
+  role?: "student" | "mentor" | "admin";
+  subscriptionPlan?: "pro" | "premium" | null;
+  subscriptionExpiresAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -101,6 +104,22 @@ const userSchema = new Schema<IUser>(
     totalActiveTime: {
       type: Number,
       default: 0, // in seconds
+    },
+    role: {
+      type: String,
+      enum: ["student", "mentor", "admin"],
+      default: "student",
+      index: true,
+    },
+    subscriptionPlan: {
+      type: String,
+      enum: ["pro", "premium"],
+      default: null,
+    },
+    subscriptionExpiresAt: {
+      type: Date,
+      default: null,
+      index: true,
     },
   },
   {

@@ -1310,6 +1310,8 @@ export interface AdminUser {
   avatar: string
   provider: "github" | "google" | "local"
   isEmailVerified?: boolean
+  subscriptionPlan?: "pro" | "premium" | null
+  subscriptionExpiresAt?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -1476,6 +1478,37 @@ export const updateAdminUser = async (
   if (!response.ok) {
     const error = await response.json()
     throw new Error(error.message || "Failed to update user")
+  }
+
+  return response.json()
+}
+
+/**
+ * Update user subscription (cancel or change plan)
+ */
+export const updateAdminUserSubscription = async (
+  token: string,
+  userId: string,
+  action: "cancel" | "change_plan",
+  planType?: "pro" | "premium" | "free"
+): Promise<{ message: string; user: AdminUser }> => {
+  const body: any = { action }
+  if (action === "change_plan" && planType) {
+    body.planType = planType
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/admin/users/${userId}/subscription`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(body),
+  })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to update subscription")
   }
 
   return response.json()
@@ -1719,4 +1752,750 @@ export const fetchUserActivities = async (
     }
     throw new Error("Failed to fetch user activities: Unknown error")
   }
+}
+
+// ==================== Payment API Functions ====================
+
+export interface PaymentOrder {
+  orderId: string
+  amount: number
+  currency: string
+  paymentId: string
+}
+
+export interface Payment {
+  _id: string
+  userId: string
+  type: "subscription" | "mentor_listing" | "service"
+  razorpayOrderId: string
+  razorpayPaymentId?: string
+  amount: number
+  commission?: number
+  mentorReceives?: number
+  metadata?: {
+    mentorId?: string
+    serviceId?: string
+    planType?: "pro" | "premium"
+  }
+  status: "pending" | "success" | "failed" | "refunded"
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PaymentHistoryResponse {
+  payments: Payment[]
+}
+
+/**
+ * Create a Razorpay payment order
+ */
+export const createPaymentOrder = async (
+  token: string,
+  data: {
+    type: "subscription" | "mentor_listing" | "service"
+    planType?: "pro" | "premium"
+    duration?: "monthly" | "quarterly" | "half-yearly"
+    mentorId?: string
+    serviceId?: string
+    isUpgrade?: boolean
+    promoCode?: string
+    teamSize?: number
+    teamMemberEmails?: string[]
+  }
+): Promise<PaymentOrder> => {
+  const response = await fetch(`${API_BASE_URL}/api/payments/create-order`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  })
+
+  if (!response.ok) {
+    const status = response.status
+    const statusText = response.statusText
+    let error
+    let responseText = ""
+    
+    try {
+      responseText = await response.text()
+      console.error("Payment order error - Status:", status, statusText)
+      console.error("Payment order error - Response text:", responseText)
+      
+      if (responseText) {
+        try {
+          error = JSON.parse(responseText)
+        } catch {
+          // Not JSON, use text as error
+          error = { message: responseText }
+        }
+      } else {
+        error = {}
+      }
+    } catch (e) {
+      console.error("Error reading response:", e)
+      error = {}
+    }
+    
+    console.error("Payment order error object:", error)
+    const errorMessage = error.message || error.error || statusText || `HTTP ${status}: Failed to create payment order`
+    throw new Error(errorMessage)
+  }
+
+  return response.json()
+}
+
+/**
+ * Verify payment after Razorpay checkout
+ */
+export const verifyPayment = async (
+  token: string,
+  data: {
+    razorpay_order_id: string
+    razorpay_payment_id: string
+    razorpay_signature: string
+  }
+): Promise<{ message: string; payment: Payment }> => {
+  const response = await fetch(`${API_BASE_URL}/api/payments/verify`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to verify payment")
+  }
+
+  return response.json()
+}
+
+/**
+ * Get payment history
+ */
+export const fetchPaymentHistory = async (
+  token: string
+): Promise<PaymentHistoryResponse> => {
+  const response = await fetch(`${API_BASE_URL}/api/payments/history`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to fetch payment history")
+  }
+
+  return response.json()
+}
+
+// ==================== Mentor API Functions ====================
+
+export interface MentorService {
+  _id: string
+  name: string
+  price: number
+  description?: string
+  duration?: number
+  isActive: boolean
+}
+
+export interface Mentor {
+  _id: string
+  userId: {
+    _id: string
+    username: string
+    email: string
+    avatar: string
+  }
+  listingPaidTill?: string
+  services: MentorService[]
+  bio?: string
+  expertise?: string[]
+  rating?: number
+  totalEarnings: number
+  pendingPayouts: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface MentorEarnings {
+  totalEarnings: number
+  pendingPayouts: number
+  payouts: Array<{
+    _id: string
+    amount: number
+    status: "pending" | "completed" | "failed"
+    createdAt: string
+  }>
+}
+
+/**
+ * Get mentor profile
+ */
+export const fetchMentorProfile = async (token: string): Promise<Mentor> => {
+  const response = await fetch(`${API_BASE_URL}/api/mentors/profile`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to fetch mentor profile")
+  }
+
+  return response.json()
+}
+
+/**
+ * Get public mentor profile
+ */
+export const fetchPublicMentor = async (mentorId: string): Promise<Mentor> => {
+  const response = await fetch(`${API_BASE_URL}/api/mentors/${mentorId}`)
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to fetch mentor")
+  }
+
+  return response.json()
+}
+
+/**
+ * Add a mentor service
+ */
+export const addMentorService = async (
+  token: string,
+  service: {
+    name: string
+    price: number
+    description?: string
+    duration?: number
+  }
+): Promise<{ message: string; service: MentorService }> => {
+  const response = await fetch(`${API_BASE_URL}/api/mentors/services`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(service),
+  })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to add service")
+  }
+
+  return response.json()
+}
+
+/**
+ * Update a mentor service
+ */
+export const updateMentorService = async (
+  token: string,
+  serviceId: string,
+  updates: {
+    name?: string
+    price?: number
+    description?: string
+    duration?: number
+    isActive?: boolean
+  }
+): Promise<{ message: string; service: MentorService }> => {
+  const response = await fetch(
+    `${API_BASE_URL}/api/mentors/services/${serviceId}`,
+    {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updates),
+    }
+  )
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to update service")
+  }
+
+  return response.json()
+}
+
+/**
+ * Delete a mentor service
+ */
+export const deleteMentorService = async (
+  token: string,
+  serviceId: string
+): Promise<{ message: string }> => {
+  const response = await fetch(
+    `${API_BASE_URL}/api/mentors/services/${serviceId}`,
+    {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  )
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to delete service")
+  }
+
+  return response.json()
+}
+
+/**
+ * Get mentor earnings
+ */
+export const fetchMentorEarnings = async (
+  token: string
+): Promise<MentorEarnings> => {
+  const response = await fetch(`${API_BASE_URL}/api/mentors/earnings`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to fetch earnings")
+  }
+
+  return response.json()
+}
+
+// ==================== Admin Payment API Functions ====================
+
+export interface AdminPaymentStats {
+  revenue: {
+    total: number
+    subscription: number
+    listing: number
+    service: number
+  }
+  commission: {
+    total: number
+  }
+  payouts: {
+    total: number
+    pending: number
+    completed: number
+  }
+}
+
+export interface Payout {
+  _id: string
+  mentorId: {
+    _id: string
+    username: string
+    email: string
+  }
+  amount: number
+  status: "pending" | "completed" | "failed"
+  paymentId?: Payment
+  notes?: string
+  processedAt?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AdminPaymentsResponse {
+  payments: Payment[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    pages: number
+  }
+}
+
+export interface AdminPayoutsResponse {
+  payouts: Payout[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    pages: number
+  }
+}
+
+export interface CommissionConfig {
+  _id?: string
+  type: "percentage" | "flat"
+  value: number
+  isActive: boolean
+}
+
+/**
+ * Get admin payment statistics
+ */
+export const fetchAdminPaymentStats = async (
+  token: string
+): Promise<AdminPaymentStats> => {
+  const response = await fetch(`${API_BASE_URL}/api/admin/payments/stats`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to fetch payment stats")
+  }
+
+  return response.json()
+}
+
+/**
+ * Get all payments (admin)
+ */
+export const fetchAdminPayments = async (
+  token: string,
+  params?: {
+    type?: string
+    status?: string
+    page?: number
+    limit?: number
+  }
+): Promise<AdminPaymentsResponse> => {
+  const queryParams = new URLSearchParams()
+  if (params?.type) queryParams.append("type", params.type)
+  if (params?.status) queryParams.append("status", params.status)
+  if (params?.page) queryParams.append("page", params.page.toString())
+  if (params?.limit) queryParams.append("limit", params.limit.toString())
+
+  const response = await fetch(
+    `${API_BASE_URL}/api/admin/payments?${queryParams.toString()}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  )
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to fetch payments")
+  }
+
+  return response.json()
+}
+
+/**
+ * Get all payouts (admin)
+ */
+export const fetchAdminPayouts = async (
+  token: string,
+  params?: {
+    status?: string
+    page?: number
+    limit?: number
+  }
+): Promise<AdminPayoutsResponse> => {
+  const queryParams = new URLSearchParams()
+  if (params?.status) queryParams.append("status", params.status)
+  if (params?.page) queryParams.append("page", params.page.toString())
+  if (params?.limit) queryParams.append("limit", params.limit.toString())
+
+  const response = await fetch(
+    `${API_BASE_URL}/api/admin/payouts?${queryParams.toString()}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  )
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to fetch payouts")
+  }
+
+  return response.json()
+}
+
+/**
+ * Complete a payout (admin)
+ */
+export const completePayout = async (
+  token: string,
+  payoutId: string,
+  notes?: string
+): Promise<{ message: string; payout: Payout }> => {
+  const response = await fetch(
+    `${API_BASE_URL}/api/admin/payouts/${payoutId}/complete`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ notes }),
+    }
+  )
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to complete payout")
+  }
+
+  return response.json()
+}
+
+/**
+ * Get commission configuration
+ */
+export const fetchCommissionConfig = async (
+  token: string
+): Promise<CommissionConfig> => {
+  const response = await fetch(`${API_BASE_URL}/api/admin/commission`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to fetch commission config")
+  }
+
+  return response.json()
+}
+
+/**
+ * Update commission configuration
+ */
+export const updateCommissionConfig = async (
+  token: string,
+  config: {
+    type: "percentage" | "flat"
+    value: number
+  }
+): Promise<{ message: string; config: CommissionConfig }> => {
+  const response = await fetch(`${API_BASE_URL}/api/admin/commission`, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(config),
+  })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to update commission config")
+  }
+
+  return response.json()
+}
+
+/**
+ * Validate promo code
+ */
+export interface PromoCodeValidation {
+  isValid: boolean
+  discountAmount: number
+  finalAmount: number
+  discountInRupees: number
+  finalAmountInRupees: number
+  error?: string
+  promoCode?: {
+    code: string
+    discountType: string
+    discountValue: number
+  }
+}
+
+export const validatePromoCode = async (
+  token: string,
+  code: string,
+  amount: number,
+  type: "subscription" | "mentor_listing" | "service"
+): Promise<PromoCodeValidation> => {
+  const response = await fetch(`${API_BASE_URL}/api/payments/validate-promo-code`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ code, amount, type }),
+  })
+
+  let data: any = {}
+  try {
+    data = await response.json()
+  } catch (e) {
+    // If response is not JSON, try to get text
+    const text = await response.text().catch(() => "")
+    data = { message: text || "Failed to validate promo code" }
+  }
+
+  if (!response.ok) {
+    // Return validation error as a result object instead of throwing
+    console.log("Promo code validation failed:", data)
+    return {
+      isValid: false,
+      discountAmount: 0,
+      finalAmount: amount * 100, // Convert to paise for consistency
+      discountInRupees: 0,
+      finalAmountInRupees: amount,
+      error: data.message || data.error || "Failed to validate promo code",
+    }
+  }
+
+  return data
+}
+
+/**
+ * Admin: Fetch promo codes
+ */
+export interface AdminPromoCodesResponse {
+  promoCodes: any[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    pages: number
+  }
+}
+
+export const fetchAdminPromoCodes = async (
+  token: string,
+  params?: {
+    page?: number
+    limit?: number
+    isActive?: boolean
+  }
+): Promise<AdminPromoCodesResponse> => {
+  const queryParams = new URLSearchParams()
+  if (params?.page) queryParams.append("page", params.page.toString())
+  if (params?.limit) queryParams.append("limit", params.limit.toString())
+  if (params?.isActive !== undefined) queryParams.append("isActive", params.isActive.toString())
+
+  const response = await fetch(
+    `${API_BASE_URL}/api/admin/promo-codes?${queryParams.toString()}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  )
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to fetch promo codes")
+  }
+
+  return response.json()
+}
+
+/**
+ * Admin: Create promo code
+ */
+export const createAdminPromoCode = async (
+  token: string,
+  data: {
+    code: string
+    description?: string
+    discountType: "percentage" | "fixed"
+    discountValue: number
+    minAmount?: number
+    maxDiscount?: number
+    validFrom?: string
+    validUntil: string
+    usageLimit?: number
+    applicableTo?: {
+      subscription?: boolean
+      mentor_listing?: boolean
+      service?: boolean
+    }
+  }
+): Promise<{ message: string; promoCode: any }> => {
+  const response = await fetch(`${API_BASE_URL}/api/admin/promo-codes`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to create promo code")
+  }
+
+  return response.json()
+}
+
+/**
+ * Admin: Update promo code
+ */
+export const updateAdminPromoCode = async (
+  token: string,
+  id: string,
+  data: {
+    description?: string
+    discountValue?: number
+    minAmount?: number
+    maxDiscount?: number
+    validFrom?: string
+    validUntil?: string
+    usageLimit?: number
+    applicableTo?: {
+      subscription?: boolean
+      mentor_listing?: boolean
+      service?: boolean
+    }
+    isActive?: boolean
+  }
+): Promise<{ message: string; promoCode: any }> => {
+  const response = await fetch(`${API_BASE_URL}/api/admin/promo-codes/${id}`, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to update promo code")
+  }
+
+  return response.json()
+}
+
+/**
+ * Admin: Delete promo code
+ */
+export const deleteAdminPromoCode = async (
+  token: string,
+  id: string
+): Promise<{ message: string }> => {
+  const response = await fetch(`${API_BASE_URL}/api/admin/promo-codes/${id}`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    throw new Error(error.message || "Failed to delete promo code")
+  }
+
+  return response.json()
 }

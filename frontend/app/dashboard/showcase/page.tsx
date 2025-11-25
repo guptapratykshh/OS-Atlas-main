@@ -11,6 +11,7 @@ import {
 } from "@/lib/api"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { SubscriptionLock } from "@/components/SubscriptionLock"
 
 const SHOWCASE_REDIRECT = "/dashboard/showcase"
 
@@ -238,7 +239,12 @@ export default function ShowcasePage() {
   }
 
   return (
-    <div className="w-full">
+    <SubscriptionLock
+      feature="premium"
+      featureName="Proposal Showcase"
+      description="Submit and explore showcase projects with a Premium subscription."
+    >
+      <div className="w-full">
       <div className="w-full max-w-[95%] mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
         {/* Hero Section */}
         <div className="mb-8 md:mb-12">
@@ -765,5 +771,6 @@ export default function ShowcasePage() {
       )}
       </div>
     </div>
+    </SubscriptionLock>
   )
 }
