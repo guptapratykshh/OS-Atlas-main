@@ -83,6 +83,7 @@ const mentorApplicationSchema = new Schema<IMentorApplication>(
       type: Schema.Types.ObjectId,
       ref: "User",
       sparse: true, // Allow null, but ensure uniqueness when set
+      unique: true, // Ensure uniqueness when set (sparse index allows nulls)
     },
     generatedPassword: {
       type: String,
@@ -108,8 +109,8 @@ const mentorApplicationSchema = new Schema<IMentorApplication>(
 );
 
 // Indexes
+// Note: userId index is automatically created by unique: true with sparse: true
 mentorApplicationSchema.index({ email: 1 });
-mentorApplicationSchema.index({ userId: 1 });
 mentorApplicationSchema.index({ status: 1 });
 mentorApplicationSchema.index({ createdAt: -1 });
 

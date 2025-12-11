@@ -8,6 +8,7 @@ export interface IUser extends Document {
   githubAccessToken?: string; // GitHub OAuth access token (encrypted in DB)
   googleId?: string;
   username: string;
+  fullName?: string; // Full name from OAuth provider
   avatar: string;
   email: string;
   password?: string;
@@ -55,6 +56,7 @@ const userSchema = new Schema<IUser>(
       unique: true,
     },
     username: { type: String, required: true, unique: true },
+    fullName: { type: String }, // Full name from OAuth provider
     avatar: { type: String, required: true },
     email: { type: String, required: true, unique: true, lowercase: true },
     password: {
@@ -211,9 +213,16 @@ function decryptToken(encrypted: string): string | null {
     const parts = encrypted.split(":");
 
     if (parts.length !== 3) {
-      // Legacy format or invalid - try to return as-is (for migration)
-      console.warn("Invalid encrypted token format, attempting legacy handling");
-      return encrypted;
+      // Legacy format or invalid - check if it might be a plaintext token
+      // Plaintext tokens typically don't contain colons in the middle
+      // If it looks like a GitHub token (starts with ghp_ or similar), return it
+      if (encrypted.startsWith("ghp_") || encrypted.startsWith("gho_") || encrypted.startsWith("ghu_")) {
+        console.warn("Invalid encrypted token format, but appears to be plaintext token - returning as-is");
+        return encrypted;
+      }
+      // Otherwise, it's likely corrupted or invalid - return null
+      console.warn("Invalid encrypted token format, unable to decrypt or identify as plaintext");
+      return null;
     }
 
     const [ivHex, authTagHex, encryptedHex] = parts;
@@ -311,12 +320,12 @@ userSchema.methods.decryptGitHubToken = function (): string | null {
   try {
     const decrypted = decryptToken(this.githubAccessToken);
     if (!decrypted) {
-      // Decryption failed - might be legacy unencrypted token
-      // Try returning as-is (for backward compatibility during migration)
+      // Decryption failed - token might be invalid, corrupted, or encrypted with different key
+      // Return null to indicate failure - caller should handle by asking user to reconnect
       console.warn(
-        `Failed to decrypt GitHub token for user ${this._id}, returning as-is (legacy token?)`
+        `Failed to decrypt GitHub token for user ${this._id}. User needs to reconnect GitHub account.`
       );
-      return this.githubAccessToken;
+      return null;
     }
     return decrypted;
   } catch (error) {

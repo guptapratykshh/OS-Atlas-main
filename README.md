@@ -6,13 +6,6 @@
 
 OS Atlas is designed to simplify the experience of contributing to open-source software by providing a centralized platform where developers can discover organizations, track application deadlines, compare programs, analyze trends, and manage their open-source journey. The platform aggregates data from major mentorship programs and provides personalized recommendations based on user activity and preferences.
 
-<img width="1470" height="956" alt="Screenshot 2025-12-08 at 3 05 10 PM" src="https://github.com/user-attachments/assets/e68dc859-082c-487f-80a9-754416028acf" />
-<img width="1470" height="956" alt="Screenshot 2025-12-08 at 3 05 18 PM" src="https://github.com/user-attachments/assets/629659af-8256-498a-92a2-c4efc1126409" />
-<img width="1470" height="956" alt="Screenshot 2025-12-08 at 3 05 25 PM" src="https://github.com/user-attachments/assets/ad607c89-a2a7-47d2-87af-093649931504" />
-<img width="1470" height="956" alt="Screenshot 2025-12-08 at 3 05 33 PM" src="https://github.com/user-attachments/assets/933c10ff-9d23-4ebe-90fc-2151929f327a" />
-<img width="1470" height="956" alt="Screenshot 2025-12-08 at 3 05 43 PM" src="https://github.com/user-attachments/assets/b2552b15-00bc-4c64-b381-a19bda106467" />
-
-
 ## Features
 
 ### Organization Discovery
@@ -74,7 +67,7 @@ OS Atlas is designed to simplify the experience of contributing to open-source s
 - **Animations**: Framer Motion, GSAP
 
 ### Backend
-- **Runtime**: Node.js , Express.js
+- **Runtime**: Node.js
 - **Framework**: Express.js 5
 - **Language**: TypeScript
 - **Database**: MongoDB with Mongoose
@@ -338,4 +331,6 @@ For support, feature requests, or bug reports, please open an issue on the GitHu
 ---
 
 Built with dedication to the open-source community.
+
+
 
