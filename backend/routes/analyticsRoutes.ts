@@ -352,6 +352,14 @@ router.get("/prs", authMiddleware, async (req: AuthRequest, res: Response) => {
     const errorMessage = error.message || "An error occurred while fetching your PRs";
 
     // Provide more specific error messages
+    if (errorMessage.includes("authentication failed") || errorMessage.includes("401") || errorMessage.includes("Bad credentials")) {
+      return res.status(401).json({
+        error: "GitHub authentication failed",
+        message: "Your GitHub token has expired or is invalid. Please reconnect your GitHub account to continue.",
+        requiresReconnect: true,
+      });
+    }
+
     if (errorMessage.includes("rate limit")) {
       return res.status(429).json({
         error: "GitHub API rate limit exceeded",
@@ -498,9 +506,27 @@ router.get("/issues/opened", authMiddleware, async (req: AuthRequest, res: Respo
     });
   } catch (error: any) {
     console.error("Error fetching opened issues:", error);
+    const errorMessage = error.message || "An error occurred while fetching your issues";
+
+    // Provide more specific error messages
+    if (errorMessage.includes("authentication failed") || errorMessage.includes("401") || errorMessage.includes("Bad credentials")) {
+      return res.status(401).json({
+        error: "GitHub authentication failed",
+        message: "Your GitHub token has expired or is invalid. Please reconnect your GitHub account to continue.",
+        requiresReconnect: true,
+      });
+    }
+
+    if (errorMessage.includes("rate limit")) {
+      return res.status(429).json({
+        error: "GitHub API rate limit exceeded",
+        message: "Please try again in a few minutes. GitHub API rate limits have been exceeded.",
+      });
+    }
+
     res.status(500).json({
       error: "Failed to fetch opened issues",
-      message: error.message || "An error occurred while fetching your issues",
+      message: errorMessage,
     });
   }
 });
@@ -635,9 +661,27 @@ router.get("/issues/assigned", authMiddleware, async (req: AuthRequest, res: Res
     });
   } catch (error: any) {
     console.error("Error fetching assigned issues:", error);
+    const errorMessage = error.message || "An error occurred while fetching your assigned issues";
+
+    // Provide more specific error messages
+    if (errorMessage.includes("authentication failed") || errorMessage.includes("401") || errorMessage.includes("Bad credentials")) {
+      return res.status(401).json({
+        error: "GitHub authentication failed",
+        message: "Your GitHub token has expired or is invalid. Please reconnect your GitHub account to continue.",
+        requiresReconnect: true,
+      });
+    }
+
+    if (errorMessage.includes("rate limit")) {
+      return res.status(429).json({
+        error: "GitHub API rate limit exceeded",
+        message: "Please try again in a few minutes. GitHub API rate limits have been exceeded.",
+      });
+    }
+
     res.status(500).json({
       error: "Failed to fetch assigned issues",
-      message: error.message || "An error occurred while fetching your assigned issues",
+      message: errorMessage,
     });
   }
 });
@@ -1320,9 +1364,27 @@ router.get("/program/:program", authMiddleware, async (req: AuthRequest, res: Re
   } catch (error: any) {
     console.error("Error fetching program analytics:", error);
     console.error("Error stack:", error.stack);
+    const errorMessage = error.message || "An error occurred while fetching program analytics";
+
+    // Provide more specific error messages
+    if (errorMessage.includes("authentication failed") || errorMessage.includes("401") || errorMessage.includes("Bad credentials")) {
+      return res.status(401).json({
+        error: "GitHub authentication failed",
+        message: "Your GitHub token has expired or is invalid. Please reconnect your GitHub account to continue.",
+        requiresReconnect: true,
+      });
+    }
+
+    if (errorMessage.includes("rate limit")) {
+      return res.status(429).json({
+        error: "GitHub API rate limit exceeded",
+        message: "Please try again in a few minutes. GitHub API rate limits have been exceeded.",
+      });
+    }
+
     res.status(500).json({
       error: "Failed to fetch program analytics",
-      message: error.message || "An error occurred while fetching program analytics",
+      message: errorMessage,
     });
   }
 });
@@ -1356,9 +1418,27 @@ router.get("/program/all", authMiddleware, async (req: AuthRequest, res: Respons
     res.json(result);
   } catch (error: any) {
     console.error("Error fetching all programs analytics:", error);
+    const errorMessage = error.message || "An error occurred while fetching all programs analytics";
+
+    // Provide more specific error messages
+    if (errorMessage.includes("authentication failed") || errorMessage.includes("401") || errorMessage.includes("Bad credentials")) {
+      return res.status(401).json({
+        error: "GitHub authentication failed",
+        message: "Your GitHub token has expired or is invalid. Please reconnect your GitHub account to continue.",
+        requiresReconnect: true,
+      });
+    }
+
+    if (errorMessage.includes("rate limit")) {
+      return res.status(429).json({
+        error: "GitHub API rate limit exceeded",
+        message: "Please try again in a few minutes. GitHub API rate limits have been exceeded.",
+      });
+    }
+
     res.status(500).json({
       error: "Failed to fetch all programs analytics",
-      message: error.message || "An error occurred while fetching all programs analytics",
+      message: errorMessage,
     });
   }
 });
