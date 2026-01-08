@@ -27,7 +27,7 @@ export function StatsCard({
   const isPositive = change >= 0
 
   return (
-    <div className="relative overflow-hidden rounded-3xl bg-[#1A1528]/60 backdrop-blur-xl border border-white/5 p-6 group hover:border-white/10 transition-all duration-300">
+    <div className="relative overflow-hidden rounded-3xl bg-[#0b0e0f] backdrop-blur-xl border border-white/5 p-6 group hover:border-white/10 transition-all duration-300">
       {/* Background Glow */}
       <div
         className="absolute -right-10 -top-10 h-32 w-32 rounded-full blur-[60px] opacity-20 transition-all duration-500 group-hover:opacity-30"

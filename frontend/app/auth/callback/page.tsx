@@ -113,7 +113,9 @@ function AuthCallbackContent() {
         if (!session && hashAccessToken) {
           const hashProviderToken = hashParams.get("provider_token")
           const hashRefreshToken = hashParams.get("refresh_token")
-          const hashProviderRefreshToken = hashParams.get("provider_refresh_token")
+          const hashProviderRefreshToken = hashParams.get(
+            "provider_refresh_token"
+          )
 
           if (hashProviderToken) {
             // Create a partial session object with what we found
@@ -121,7 +123,7 @@ function AuthCallbackContent() {
               provider_token: hashProviderToken,
               provider_refresh_token: hashProviderRefreshToken,
               access_token: hashAccessToken,
-              refresh_token: hashRefreshToken
+              refresh_token: hashRefreshToken,
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
             } as any
           }
@@ -315,9 +317,15 @@ function AuthCallbackContent() {
 
             // Get redirect URL from backend response (for mentor redirect) or localStorage or default to dashboard
             const storedRedirect = localStorage.getItem("auth_redirect")
-            const redirectUrl = validateRedirectPath(
+            let redirectUrl = validateRedirectPath(
               data.redirectPath || storedRedirect
             )
+
+            // Force redirect to mentor-portal if user is a mentor
+            if (data.user?.isMentor) {
+              redirectUrl = "/mentor-portal"
+            }
+
             localStorage.removeItem("auth_redirect") // Clear after use
 
             // Wait for AuthContext to process the token

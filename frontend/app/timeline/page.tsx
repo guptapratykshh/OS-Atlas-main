@@ -75,31 +75,68 @@ const GanttChart = memo(function GanttChart({
   timelines: ProgramTimeline[]
 }) {
   const currentYear = new Date().getFullYear()
-  const [selectedYear] = useState<number>(currentYear)
 
-  // Filter timelines by selected year
+  // Select best timeline for each program (latest available)
   const filteredTimelines = useMemo(() => {
-    return timelines.filter((t) => t.year === selectedYear)
-  }, [timelines, selectedYear])
+    const byProgram: Record<string, ProgramTimeline> = {}
 
-  // Calculate date range for the chart - always show full year (January to December)
+    timelines.forEach((t) => {
+      const existing = byProgram[t.program]
+      if (!existing || t.year > existing.year) {
+        byProgram[t.program] = t
+      }
+    })
+
+    return Object.values(byProgram).sort((a, b) =>
+      a.program.localeCompare(b.program)
+    )
+  }, [timelines])
+
+  // Calculate date range for the chart - always show full current year
   const dateRange = useMemo(() => {
-    // Always use full year for selected year (January 1 to December 31)
-    const start = new Date(selectedYear, 0, 1)
+    const start = new Date(currentYear, 0, 1)
     start.setHours(0, 0, 0, 0)
-    const end = new Date(selectedYear, 11, 31)
+    const end = new Date(currentYear, 11, 31)
     end.setHours(23, 59, 59, 999)
 
     const totalDays = daysBetween(start, end)
     return { start, end, totalDays }
-  }, [selectedYear])
+  }, [currentYear])
 
   // Calculate position and width for a phase - with precise date alignment
+  // Normalizes phase dates to the current year for visualization
   const getPhaseStyle = (phase: Phase) => {
-    const phaseStart = new Date(phase.start_date)
+    const realStart = new Date(phase.start_date)
+    const realEnd = new Date(phase.end_date)
+
+    // Project to current year
+    const phaseStart = new Date(
+      currentYear,
+      realStart.getMonth(),
+      realStart.getDate()
+    )
     phaseStart.setHours(0, 0, 0, 0)
-    const phaseEnd = new Date(phase.end_date)
-    phaseEnd.setHours(0, 0, 0, 0) // Normalize to midnight so same-day phases return 0 days
+
+    const phaseEnd = new Date(
+      currentYear,
+      realEnd.getMonth(),
+      realEnd.getDate()
+    )
+    phaseEnd.setHours(0, 0, 0, 0)
+
+    // Handle year crossover (if end date is earlier than start date in the year, it implies next year)
+    if (phaseEnd < phaseStart) {
+      phaseEnd.setFullYear(currentYear + 1)
+    }
+    // Also handle case where original dates spanned years
+    if (realEnd.getFullYear() > realStart.getFullYear()) {
+      if (phaseEnd.getFullYear() === currentYear && phaseEnd < phaseStart) {
+        phaseEnd.setFullYear(currentYear + 1)
+      }
+    }
+
+    // Check if real duration matches projected duration roughly?
+    // Not strictly necessary, just visualizing Start/End dates.
 
     // Calculate days from range start (which is aligned to month boundary)
     const daysFromStart = daysBetween(dateRange.start, phaseStart)
@@ -232,7 +269,7 @@ const GanttChart = memo(function GanttChart({
           <div className="flex flex-col items-center gap-2 sm:gap-3">
             <Calendar className="w-10 h-10 sm:w-12 sm:h-12 text-accent/50 dark:text-[#8A6FA0]/50" />
             <p className="text-sm sm:text-base md:text-lg text-muted-foreground dark:text-white/70 font-medium px-4">
-              No timeline data available for {selectedYear}
+              No timeline data available for {currentYear}
             </p>
           </div>
         </div>

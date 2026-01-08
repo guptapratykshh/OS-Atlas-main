@@ -1927,6 +1927,7 @@ function OrganizationsPageContent() {
               onCommunicationChannelToggle={handleCommunicationChannelToggle}
               onMinScoreChange={handleMinScoreChange}
               onClearAll={handleClearAll}
+              totalResults={totalResults}
             />
           </div>
         </div>
@@ -2058,6 +2059,7 @@ function OrganizationsPageContent() {
                 selectedCommunicationChannels={selectedCommunicationChannels}
                 minScore={minScore}
                 isProgramFromURL={isProgramFromURL}
+                totalResults={totalResults}
                 {...handlers}
               />
               <CompareOrganizations

@@ -30,6 +30,7 @@ import {
   Link as LinkIcon,
   FileText,
   Settings,
+  Github,
 } from "lucide-react"
 import { AdminSidebar } from "@/components/admin/AdminSidebar"
 
@@ -43,6 +44,7 @@ interface Suggestion {
     | "add_community_chat"
     | "update_description"
     | "add_logo"
+    | "update_github_link"
     | "add_other"
   suggestedValue: string
   additionalInfo?: string
@@ -274,6 +276,8 @@ export default function AdminSuggestionsPage() {
         return <FileText className="w-4 h-4 text-orange-400" />
       case "add_logo":
         return <Edit className="w-4 h-4 text-yellow-400" />
+      case "update_github_link":
+        return <Github className="w-4 h-4 text-white" />
       default:
         return <Edit className="w-4 h-4 text-gray-400" />
     }
