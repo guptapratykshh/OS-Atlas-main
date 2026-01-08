@@ -46,7 +46,7 @@ interface NotificationResponse {
   unreadCount: number
 }
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://os-atlas-backend-689708011722.us-central1.run.app"
+import { API_BASE_URL } from "@/lib/api"
 
 export function useNotifications() {
   const { user, token } = useAuth()
