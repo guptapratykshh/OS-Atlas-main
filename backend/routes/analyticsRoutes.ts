@@ -107,7 +107,9 @@ interface GitHubIssue {
 async function refreshGitHubToken(user: any): Promise<string | null> {
   try {
     // Decrypt refresh token
-    const refreshToken = user.decryptGitHubRefreshToken ? user.decryptGitHubRefreshToken() : user.githubRefreshToken;
+    const refreshToken = user.decryptGitHubRefreshToken
+      ? user.decryptGitHubRefreshToken()
+      : user.githubRefreshToken;
 
     if (!refreshToken) {
       console.log(`No refresh token available for user ${user._id}`);
@@ -251,7 +253,7 @@ async function githubRequest(
       });
     }
 
-    if (error.response?.status === 404) {
+    if (error.response?.status === 404 || error.message?.includes("status code 404")) {
       return null; // User or repo not found
     }
     if (error.response?.status === 403) {
@@ -279,7 +281,9 @@ async function githubRequest(
       // If we're here, it means we got 401 but we weren't using a user token (or user=null)
       // This implies GITHUB_TOKEN (server token) might be invalid
       if (GITHUB_TOKEN && !userAccessToken) {
-        console.warn("[GitHub] Server GITHUB_TOKEN appears invalid (got 401). Falling back to unauthenticated request.");
+        console.warn(
+          "[GitHub] Server GITHUB_TOKEN appears invalid (got 401). Falling back to unauthenticated request."
+        );
         // Retry without any Authorization header
         // We do this by calling axios directly to avoid infinite recursion or complex logic
         try {
@@ -558,12 +562,7 @@ router.get("/issues/opened", authMiddleware, async (req: AuthRequest, res: Respo
 
     if (userAccessToken) {
       try {
-        const userInfo = await githubRequest(
-          `${GITHUB_API_BASE}/user`,
-          user,
-          false,
-          forceRefresh
-        );
+        const userInfo = await githubRequest(`${GITHUB_API_BASE}/user`, user, false, forceRefresh);
         if (userInfo && userInfo.login) {
           verifiedUsername = userInfo.login;
           tokenIsValid = true;
@@ -601,12 +600,7 @@ router.get("/issues/opened", authMiddleware, async (req: AuthRequest, res: Respo
 
     if (tokenIsValid && userAccessToken) {
       try {
-        issuesData = await githubRequest(
-          issuesUrl,
-          user,
-          false,
-          forceRefresh
-        );
+        issuesData = await githubRequest(issuesUrl, user, false, forceRefresh);
       } catch (error: any) {
         // If token fails, clear it and retry without authentication
         if (error.message?.includes("authentication failed") || error.message?.includes("401")) {
@@ -746,12 +740,7 @@ router.get("/issues/assigned", authMiddleware, async (req: AuthRequest, res: Res
 
     if (userAccessToken) {
       try {
-        const userInfo = await githubRequest(
-          `${GITHUB_API_BASE}/user`,
-          user,
-          false,
-          forceRefresh
-        );
+        const userInfo = await githubRequest(`${GITHUB_API_BASE}/user`, user, false, forceRefresh);
         if (userInfo && userInfo.login) {
           verifiedUsername = userInfo.login;
           tokenIsValid = true;
@@ -789,12 +778,7 @@ router.get("/issues/assigned", authMiddleware, async (req: AuthRequest, res: Res
 
     if (tokenIsValid && userAccessToken) {
       try {
-        issuesData = await githubRequest(
-          issuesUrl,
-          user,
-          false,
-          forceRefresh
-        );
+        issuesData = await githubRequest(issuesUrl, user, false, forceRefresh);
       } catch (error: any) {
         // If token fails, clear it and retry without authentication
         if (error.message?.includes("authentication failed") || error.message?.includes("401")) {
@@ -991,6 +975,9 @@ async function fetchProgramAnalyticsData(
     throw new Error("GitHub username not found");
   }
 
+  console.log(`[Analytics] GitHub username: ${githubUsername}`);
+  console.log(`[Analytics] Fetching organizations for programs: ${programs.join(", ")}`);
+
   // Step 1: Build repository mapping from organizations in database
   // Use lean() and limit fields for better performance
   const organizations = await Organization.find({
@@ -1000,7 +987,18 @@ async function fetchProgramAnalyticsData(
     .select("name github_url participation.program")
     .lean();
 
+  console.log(`[Analytics] Found ${organizations.length} organizations for programs: ${programs.join(", ")}`);
+  
+  // Log the first few organizations for debugging
+  if (organizations.length > 0) {
+    console.log(`[Analytics] Sample organizations:`);
+    organizations.slice(0, 5).forEach(org => {
+      console.log(`  - ${org.name}: ${org.github_url}`);
+    });
+  }
+
   if (organizations.length === 0) {
+    console.warn(`[Analytics] No organizations found for programs: ${programs.join(", ")}`);
     return {
       pr: { open: [], merged: [], closed: [] },
       issues: { open: [], assignedOpen: [], closed: [] },
@@ -1303,6 +1301,10 @@ async function fetchProgramAnalyticsData(
   }
 
   // Filter PRs (optimized - batch processing)
+  console.log(`[Analytics] Filtering ${allPRs.length} PRs...`);
+  let prMatchCount = 0;
+  let prNoMatchCount = 0;
+  
   for (const item of allPRs) {
     const prRepoFullName = extractRepoFullName(item);
     if (!prRepoFullName) continue;
@@ -1332,8 +1334,17 @@ async function fetchProgramAnalyticsData(
         updatedAt: item.updated_at,
         mergedAt: mergedAt,
       });
+      prMatchCount++;
+    } else {
+      prNoMatchCount++;
+      // Log first few non-matches for debugging
+      if (prNoMatchCount <= 5) {
+        console.log(`[Analytics] PR not matched: ${prRepoFullName} (orgInfo: ${orgInfo ? 'found' : 'not found'})`);
+      }
     }
   }
+  
+  console.log(`[Analytics] PR filtering complete: ${prMatchCount} matched, ${prNoMatchCount} not matched`);
 
   // Filter opened issues (optimized - batch processing)
   for (const item of allOpenedIssues) {
@@ -1501,6 +1512,8 @@ async function fetchProgramAnalyticsData(
       }
     }
   }
+
+  console.log(`[Analytics] Returning results: ${prOpen.length} open PRs, ${prMerged.length} merged PRs, ${prClosed.length} closed PRs, ${issuesOpen.length} open issues, ${issuesAssignedOpen.length} assigned issues, ${issuesClosed.length} closed issues`);
 
   return {
     pr: {

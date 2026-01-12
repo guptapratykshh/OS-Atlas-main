@@ -29,6 +29,20 @@ export interface IUser extends Document {
   googleCalendarAccessToken?: string; // Encrypted Google Calendar OAuth token
   googleCalendarRefreshToken?: string; // Encrypted Google Calendar refresh token
   googleCalendarConnected?: boolean;
+  subscriptionPlan?: "free" | "pro" | "premium";
+  subscriptionStatus?:
+    | "active"
+    | "created"
+    | "cancelled"
+    | "expired"
+    | "halted"
+    | "pending"
+    | "inactive"
+    | "authenticated";
+  subscriptionExpiry?: Date;
+  razorpayCustomerId?: string;
+  firstLogin?: boolean;
+  trialUsed?: boolean;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -136,6 +150,32 @@ const userSchema = new Schema<IUser>(
       type: Boolean,
       default: false,
     },
+    firstLogin: { type: Boolean, default: true },
+    subscriptionPlan: {
+      type: String,
+      enum: ["free", "pro", "premium"],
+      default: "free",
+    },
+    subscriptionStatus: {
+      type: String,
+      enum: [
+        "active",
+        "inactive",
+        "cancelled",
+        "expired",
+        "halted",
+        "pending",
+        "created",
+        "authenticated",
+      ],
+      default: "inactive",
+    },
+    trialUsed: {
+      type: Boolean,
+      default: false,
+    },
+    subscriptionExpiry: { type: Date },
+    razorpayCustomerId: { type: String },
   },
   {
     timestamps: true,
@@ -251,7 +291,7 @@ function decryptToken(encrypted: string): string | null {
 }
 
 // Hash password before saving
-userSchema.pre("save", async function (next) {
+userSchema.pre("save", async function (this: IUser, next) {
   if (!this.isModified("password")) return next();
 
   if (this.password) {
@@ -267,7 +307,7 @@ userSchema.pre("save", async function (next) {
 });
 
 // Encrypt GitHub access token before saving (both create and update)
-userSchema.pre("save", async function (next) {
+userSchema.pre("save", async function (this: IUser, next) {
   // Only encrypt if githubAccessToken is modified
   if (!this.isModified("githubAccessToken")) return next();
 
@@ -312,7 +352,7 @@ userSchema.pre("save", async function (next) {
 });
 
 // Encrypt GitHub refresh token before saving
-userSchema.pre("save", async function (next) {
+userSchema.pre("save", async function (this: IUser, next) {
   // Only encrypt if githubRefreshToken is modified
   if (!this.isModified("githubRefreshToken")) return next();
 
@@ -348,13 +388,16 @@ userSchema.pre("save", async function (next) {
 });
 
 // Method to compare password
-userSchema.methods.comparePassword = async function (candidatePassword: string): Promise<boolean> {
+userSchema.methods.comparePassword = async function (
+  this: IUser,
+  candidatePassword: string
+): Promise<boolean> {
   if (!this.password) return false;
   return bcrypt.compare(candidatePassword, this.password);
 };
 
 // Method to decrypt GitHub access token
-userSchema.methods.decryptGitHubToken = function (): string | null {
+userSchema.methods.decryptGitHubToken = function (this: IUser): string | null {
   if (!this.githubAccessToken || this.githubAccessToken.trim() === "") {
     return null;
   }
@@ -377,7 +420,7 @@ userSchema.methods.decryptGitHubToken = function (): string | null {
 };
 
 // Method to decrypt GitHub refresh token
-userSchema.methods.decryptGitHubRefreshToken = function (): string | null {
+userSchema.methods.decryptGitHubRefreshToken = function (this: IUser): string | null {
   if (!this.githubRefreshToken || this.githubRefreshToken.trim() === "") {
     return null;
   }
@@ -385,9 +428,7 @@ userSchema.methods.decryptGitHubRefreshToken = function (): string | null {
   try {
     const decrypted = decryptToken(this.githubRefreshToken);
     if (!decrypted) {
-      console.warn(
-        `Failed to decrypt GitHub refresh token for user ${this._id}, returning as-is`
-      );
+      console.warn(`Failed to decrypt GitHub refresh token for user ${this._id}, returning as-is`);
       return this.githubRefreshToken;
     }
     return decrypted;
