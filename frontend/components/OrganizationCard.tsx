@@ -1,7 +1,7 @@
 "use client"
 
 import Image from "next/image"
-import { memo } from "react"
+import { memo, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { GitCompare } from "lucide-react"
 import { Organization } from "@/lib/api"
@@ -39,13 +39,13 @@ const limitCategoryWords = (text: string, maxWords: number = 2): string => {
 const OrganizationCard = memo(function OrganizationCard({
   organization,
   onCompareToggle,
-  onOrgClick,
   isSelected = false,
   showWishlist = true,
   priority = false,
   initialWishlistState,
   onWishlistChange,
 }: OrganizationCardProps) {
+  const [imgError, setImgError] = useState(false)
   const pathname = usePathname()
   const router = useRouter()
   const { isAuthenticated } = useAuth()
@@ -68,13 +68,6 @@ const OrganizationCard = memo(function OrganizationCard({
       return
     }
     onCompareToggle?.(organization.slug, !isSelected)
-  }
-
-  const handleMainClick = (e: React.MouseEvent) => {
-    if (onOrgClick) {
-      e.preventDefault()
-      onOrgClick(organization.slug)
-    }
   }
 
   return (
@@ -115,14 +108,15 @@ const OrganizationCard = memo(function OrganizationCard({
 
         <a
           href={getOrganizationHref(organization.slug)}
-          onClick={handleMainClick}
+          target="_blank"
+          rel="noopener noreferrer"
           className="flex-1 flex flex-col relative z-10"
         >
           {/* Header Section */}
           <div className="flex items-start gap-5 mb-5 pr-12">
             <div className="flex-shrink-0 relative group/logo">
               <div className="absolute inset-0 bg-cyan-500/20 blur-xl rounded-full opacity-0 group-hover/logo:opacity-100 transition-opacity duration-500" />
-              {organization.image_url ? (
+              {organization.image_url && !imgError ? (
                 <div className="w-16 h-16 relative rounded-2xl overflow-hidden bg-white border border-white/10 group-hover:border-cyan-500/50 transition-colors shadow-lg">
                   <Image
                     src={organization.image_url}
@@ -131,6 +125,8 @@ const OrganizationCard = memo(function OrganizationCard({
                     className="object-contain p-2.5"
                     loading={priority ? "eager" : "lazy"}
                     priority={priority}
+                    onError={() => setImgError(true)}
+                    unoptimized
                   />
                 </div>
               ) : (

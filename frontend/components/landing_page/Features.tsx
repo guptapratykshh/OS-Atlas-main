@@ -1,0 +1,734 @@
+"use client"
+
+import React from "react"
+import Image from "next/image"
+import { useRouter } from "next/navigation"
+import { motion, AnimatePresence } from "framer-motion"
+
+import {
+  ArrowRight,
+  Check,
+  Calendar,
+  MessageSquare,
+  Clock,
+  Video,
+  FileText,
+  CheckCircle2,
+  BarChart3,
+  Globe,
+  List,
+  Users,
+  Bell,
+} from "lucide-react"
+
+export const Features = () => {
+  const router = useRouter()
+  const [activeFilter, setActiveFilter] = React.useState("GSoC")
+  const scrollContainerRef = React.useRef<HTMLDivElement>(null)
+  const [showLeftGradient, setShowLeftGradient] = React.useState(false)
+  const [showRightGradient, setShowRightGradient] = React.useState(true)
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const { scrollLeft, scrollWidth, clientWidth } = e.currentTarget
+    setShowLeftGradient(scrollLeft > 10) // Threshold of 10px
+    setShowRightGradient(Math.ceil(scrollLeft + clientWidth) < scrollWidth - 10)
+  }
+
+  React.useEffect(() => {
+    const filters = ["GSoC", "LFX", "SoB", "ESoC"]
+    let currentIndex = 0
+
+    const intervalId = setInterval(() => {
+      currentIndex = (currentIndex + 1) % filters.length
+      setActiveFilter(filters[currentIndex])
+    }, 6000)
+
+    return () => clearInterval(intervalId)
+  }, [])
+
+  return (
+    <section
+      className="w-full pt-10 pb-24 bg-black text-white relative overflow-hidden"
+      id="features"
+    >
+      {/* Background gradients and grid */}
+      <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none">
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:40px_40px]" />
+        <div className="absolute top-1/2 left-0 -translate-y-1/2 w-[500px] h-[500px] bg-blue-500/10 blur-[120px] rounded-full opacity-20" />
+        <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-purple-500/10 blur-[120px] rounded-full opacity-20" />
+      </div>
+
+      <div className="container mx-auto px-4 lg:px-8">
+        <div className="flex flex-col items-center text-center mb-8 relative z-10">
+          <h2 className="text-3xl md:text-5xl font-bold mb-4">
+            <span className="bg-clip-text text-transparent bg-gradient-to-b from-white to-white/60">
+              Everything You Need
+            </span>
+          </h2>
+          <p className="text-lg text-neutral-400 max-w-2xl">
+            Powerful tools designed to help you navigate the open source
+            ecosystem, track contributions, and accelerate your growth.
+          </p>
+        </div>
+
+        {/* Feature 01: Bento Grid Layout */}
+        <div className="flex flex-col gap-12 relative z-10 mb-32">
+          <div className="flex flex-col items-start text-left max-w-2xl">
+            <div className="flex items-center gap-4 mb-6">
+              <div className="h-px w-12 bg-blue-500"></div>
+              <span className="text-blue-400 font-mono text-sm tracking-widest uppercase">
+                Feature 01 · Command Center
+              </span>
+            </div>
+            <h3 className="text-4xl md:text-5xl font-bold leading-tight mb-4">
+              <span className="text-white">Your Personal Open Source </span>
+              <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400">
+                Command Center
+              </span>
+            </h3>
+            <p className="text-lg text-neutral-400 max-w-xl">
+              A specific toolkit designed to help you navigate, contribute, and
+              grow. Everything you need to manage your open source journey in
+              one place.
+            </p>
+          </div>
+
+          {/* Horizontal Scrollable Cards */}
+          <div className="relative w-full group">
+            {/* Left Gradient Fade - Hidden initially, appears on scroll */}
+            <div
+              className={`absolute left-0 top-0 bottom-8 w-12 md:w-24 bg-gradient-to-r from-black to-transparent z-20 pointer-events-none transition-opacity duration-300 ${
+                showLeftGradient ? "opacity-100" : "opacity-0"
+              }`}
+            />
+            {/* Right Gradient Fade - Hidden when scrolled to end */}
+            <div
+              className={`absolute right-0 top-0 bottom-8 w-12 md:w-24 bg-gradient-to-l from-black to-transparent z-20 pointer-events-none transition-opacity duration-300 ${
+                showRightGradient ? "opacity-100" : "opacity-0"
+              }`}
+            />
+
+            <div
+              ref={scrollContainerRef}
+              onScroll={handleScroll}
+              className="flex overflow-x-auto pb-8 gap-6 snap-x snap-mandatory scrollbar-hide px-4 md:px-0"
+            >
+              {[
+                {
+                  id: 1,
+                  title: "Analytics",
+                  heading: "Track Your Contribution and Performance",
+                  description:
+                    "Deep insights into your coding activity and impact over time.",
+                  icon: <BarChart3 className="w-5 h-5 text-blue-400" />,
+                  borderColor: "hover:border-blue-500/30",
+                },
+                {
+                  id: 2,
+                  title: "Statistics",
+                  heading: "Global Program Statistics",
+                  description:
+                    "Access comprehensive data and trends from all major open source programs.",
+                  icon: <Globe className="w-5 h-5 text-purple-400" />,
+                  borderColor: "hover:border-purple-500/30",
+                },
+                {
+                  id: 3,
+                  title: "Wishlists",
+                  heading: "Smart Wishlists",
+                  description:
+                    "Curate and organize the projects and issues you care about most.",
+                  icon: <List className="w-5 h-5 text-green-400" />,
+                  borderColor: "hover:border-green-500/30",
+                },
+                {
+                  id: 4,
+                  title: "Mentorship",
+                  heading: "Mentor Access & Proposal Reviews",
+                  description:
+                    "Get direct access to industry veterans for guidance and detailed feedback.",
+                  icon: <Users className="w-5 h-5 text-pink-400" />,
+                  borderColor: "hover:border-pink-500/30",
+                },
+                {
+                  id: 5,
+                  title: "Alerts",
+                  heading: "Real-time Alerts",
+                  description:
+                    "Set custom notifications for deadlines, issue updates, and program announcements.",
+                  icon: <Bell className="w-5 h-5 text-orange-400" />,
+                  borderColor: "hover:border-orange-500/30",
+                },
+              ].map((feature) => (
+                <div
+                  key={feature.id}
+                  onClick={() => router.push("/login")}
+                  className={`min-w-[85vw] md:min-w-[400px] bg-neutral-900/50 rounded-3xl border border-white/10 p-8 flex flex-col snap-center group/card transition-colors duration-300 cursor-pointer ${feature.borderColor}`}
+                >
+                  <div className="flex items-center justify-between mb-8">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg bg-white/5 border border-white/5">
+                        {feature.icon}
+                      </div>
+                      <span className="text-sm font-mono uppercase tracking-wider text-neutral-400 font-semibold">
+                        {feature.title}
+                      </span>
+                    </div>
+                    <div className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center group-hover/card:bg-white group-hover/card:text-black transition-all duration-300">
+                      <ArrowRight className="w-4 h-4 -rotate-45 group-hover/card:rotate-0 transition-transform duration-300" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <h4 className="text-3xl font-bold text-white mb-6 leading-tight">
+                      {feature.heading}
+                    </h4>
+                    <p className="text-sm text-neutral-400 leading-relaxed max-w-xs">
+                      {feature.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Feature 02: Mentor Dashboard */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-center relative z-10 mt-32">
+          {/* Left Side: Mentor Video */}
+          <div className="relative order-2 lg:order-1 aspect-video w-full overflow-hidden group flex items-center justify-center lg:col-span-7">
+            <video
+              src="/videos/Mentor.mp4"
+              autoPlay
+              muted
+              loop
+              playsInline
+              className="w-full h-full object-contain rounded-2xl shadow-2xl transition-transform duration-700 group-hover:scale-[1.02]"
+            />
+          </div>
+
+          {/* Right Side: Content */}
+          <div className="flex flex-col gap-8 z-10 order-1 lg:order-2 lg:col-span-5">
+            <div>
+              <div className="flex items-center gap-4 mb-6">
+                <div className="h-px w-12 bg-purple-500"></div>
+                <span className="text-purple-400 font-mono text-sm tracking-widest uppercase">
+                  Feature 02 · Mentorship
+                </span>
+              </div>
+              <h3 className="text-4xl md:text-5xl font-bold leading-tight mb-4">
+                <span className="text-white">Empower the </span>
+                <span className="bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-400">
+                  Next Generation
+                </span>
+              </h3>
+              <p className="text-lg text-neutral-400 leading-relaxed">
+                Become a beacon in the open source community. Share your
+                expertise, review code, and guide aspiring developers through
+                their journey.
+              </p>
+              <p className="text-lg text-neutral-400 leading-relaxed mt-4">
+                Connect with developers who share your passion. Set your weekly
+                availability to match your schedule, list your areas of
+                expertise, and start making a difference. From code reviews to
+                career advice, your guidance shapes the future of open source.
+              </p>
+            </div>
+
+            <div className="pt-2">
+              <button
+                onClick={() => router.push("/mentor/apply")}
+                className="relative inline-flex h-12 overflow-hidden rounded-full p-[1px] focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 focus:ring-offset-slate-50 cursor-pointer"
+              >
+                <span className="absolute inset-[-1000%] animate-[spin_2s_linear_infinite] bg-[conic-gradient(from_90deg_at_50%_50%,#E2CBFF_0%,#393BB2_50%,#E2CBFF_100%)]" />
+                <span className="inline-flex h-full w-full cursor-pointer items-center justify-center rounded-full bg-slate-950 px-8 py-1 text-sm font-medium text-white backdrop-blur-3xl">
+                  Become a Mentor <ArrowRight className="ml-2 w-4 h-4" />
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Feature 03: Organization Browser */}
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-16 relative z-10 mt-32">
+          {/* Left Side: Content */}
+          <div className="flex flex-col justify-center h-full gap-12 z-10 lg:col-span-2">
+            <div>
+              <div className="flex items-center gap-4 mb-8">
+                <div className="h-px w-12 bg-green-500"></div>
+                <span className="text-green-400 font-mono text-sm tracking-widest uppercase">
+                  Feature 03 · Exploration
+                </span>
+              </div>
+              <h3 className="text-4xl md:text-5xl font-bold leading-tight mb-8">
+                <span className="text-white">Discover Every </span>
+                <span className="bg-clip-text text-transparent bg-gradient-to-r from-green-400 to-emerald-400">
+                  Opportunity
+                </span>
+              </h3>
+              <p className="text-lg text-neutral-400 leading-relaxed max-w-xl">
+                Stop tab-switching. Access a centralized database of
+                organizations from GSoC, LFX, and more.
+              </p>
+              <p className="text-lg text-neutral-400 leading-relaxed max-w-xl mt-6">
+                Filter by tech stack, category, and compare programs
+                side-by-side to find your perfect match.
+              </p>
+            </div>
+
+            <div className="pt-4">
+              <button
+                onClick={() => router.push("/landing/organizations")}
+                className="relative inline-flex h-12 overflow-hidden rounded-full p-[1px] focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 focus:ring-offset-slate-50 cursor-pointer"
+              >
+                <span className="absolute inset-[-1000%] animate-[spin_2s_linear_infinite] bg-[conic-gradient(from_90deg_at_50%_50%,#E2CBFF_0%,#393BB2_50%,#E2CBFF_100%)]" />
+                <span className="inline-flex h-full w-full cursor-pointer items-center justify-center rounded-full bg-slate-950 px-8 py-1 text-sm font-medium text-white backdrop-blur-3xl">
+                  Browse Organizations <ArrowRight className="ml-2 w-4 h-4" />
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Right Side: Ecosystem Explorer */}
+          <div className="relative h-[550px] w-full flex items-center justify-center perspective-[1000px] lg:col-span-3">
+            {/* Ambient Background Glow */}
+            <div className="absolute inset-0 bg-gradient-to-tr from-green-500/5 via-transparent to-blue-500/5 rounded-full blur-3xl" />
+
+            {/* Explorer Container */}
+            <div className="relative w-full h-full max-w-2xl mx-auto">
+              {/* Filter Tabs (Redesigned Segmented Control) */}
+              {/* Filter Tabs (Automatically cycling, hidden visual controls) */}
+              <div className="absolute top-0 left-0 right-0 flex justify-center z-20 pointer-events-none"></div>
+
+              {/* Main Visualization Area */}
+              <div className="absolute inset-0 top-16 bottom-16 flex items-center justify-center">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key="cloud"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0, scale: 0.9, filter: "blur(10px)" }}
+                    transition={{ duration: 0.5 }}
+                    className="relative w-full h-full"
+                  >
+                    {/* Orbital Rings */}
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[450px] h-[450px] rounded-full border border-white/10 border-dashed animate-[spin_20s_linear_infinite]" />
+
+                    {/* Center Hub */}
+                    <div
+                      className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 rounded-full border border-white/10 flex items-center justify-center shadow-[0_0_50px_rgba(0,0,0,0.5)] z-10 group cursor-pointer transition-colors duration-500 bg-neutral-900`}
+                    >
+                      {/* Logo Display */}
+                      <div className="relative z-10 w-24 h-24 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                        <Image
+                          src={
+                            activeFilter === "GSoC"
+                              ? "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Google_Summer_of_Code_sun_logo_2022.svg/1200px-Google_Summer_of_Code_sun_logo_2022.svg.png"
+                              : activeFilter === "LFX"
+                                ? "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/Linux_Foundation_logo_2013.svg/1200px-Linux_Foundation_logo_2013.svg.png"
+                                : activeFilter === "SoB"
+                                  ? "https://assets.softr-files.com/applications/5abf9a13-d06f-44d6-b50c-187328a34a81/assets/c44fe3ae-957b-45e6-b30f-37986cc291f3.png"
+                                  : "https://www.esoc.dev/logo.png"
+                          }
+                          alt={activeFilter}
+                          fill
+                          className={`object-contain drop-shadow-[0_0_10px_rgba(255,255,255,0.2)] ${
+                            activeFilter === "LFX" ? "brightness-0 invert" : ""
+                          }`}
+                          unoptimized
+                        />
+                      </div>
+
+                      {/* Ripple Effect (Dynamic Color) */}
+                      <div
+                        className={`absolute inset-0 rounded-full border animate-[ping_3s_linear_infinite] opacity-20 ${
+                          activeFilter === "GSoC"
+                            ? "border-orange-500 bg-orange-500/5 shadow-[0_0_30px_rgba(249,115,22,0.3)]"
+                            : activeFilter === "LFX"
+                              ? "border-blue-500 bg-blue-500/5 shadow-[0_0_30px_rgba(59,130,246,0.3)]"
+                              : activeFilter === "SoB"
+                                ? "border-orange-600 bg-orange-600/5 shadow-[0_0_30px_rgba(234,88,12,0.3)]"
+                                : "border-blue-400 bg-blue-400/5 shadow-[0_0_30px_rgba(96,165,250,0.3)]"
+                        }`}
+                      />
+                      <div
+                        className={`absolute inset-0 rounded-full border animate-[ping_3s_linear_infinite_1.5s] opacity-10 ${
+                          activeFilter === "GSoC"
+                            ? "border-yellow-500"
+                            : activeFilter === "LFX"
+                              ? "border-cyan-500"
+                              : activeFilter === "SoB"
+                                ? "border-red-500"
+                                : "border-indigo-500"
+                        }`}
+                      />
+                    </div>
+
+                    {/* Orbiting Icons */}
+                    {/* Orbiting Icons */}
+                    {/* Orbital Icons */}
+                    {(() => {
+                      const PROGRAM_ORGS = {
+                        GSoC: [
+                          {
+                            name: "TensorFlow",
+                            logo: "/images/GSoC_Tensorflow_logo.svg",
+                          },
+                          {
+                            name: "React",
+                            logo: "/images/GSoC_React.svg",
+                          },
+                          {
+                            name: "Python",
+                            logo: "/images/GSoC_Python.svg",
+                          },
+                          {
+                            name: "Chromium",
+                            logo: "/images/GSoC_Chromium.svg",
+                          },
+                          {
+                            name: "Blender",
+                            logo: "/images/GSoC_Blender.svg",
+                          },
+                          {
+                            name: "Electron",
+                            logo: "/images/GSoC_Electron.svg",
+                          },
+                        ],
+                        LFX: [
+                          {
+                            name: "Linux",
+                            logo: "/images/LFX_Linux.svg",
+                          },
+                          {
+                            name: "Kubernetes",
+                            logo: "/images/LFX_Kubernetes.svg",
+                          },
+                          {
+                            name: "Hyperledger",
+                            logo: "/images/LFX_Hyperledger.png",
+                          },
+                          {
+                            name: "CNCF",
+                            logo: "/images/LFX_CNCF.png",
+                          },
+                          {
+                            name: "Prometheus",
+                            logo: "/images/LFX_Prometheus.svg",
+                          },
+                          {
+                            name: "GraphQL",
+                            logo: "/images/LFX_GraphQL.svg",
+                          },
+                        ],
+                        SoB: [
+                          {
+                            name: "BDK",
+                            logo: "/images/SoB_BDK.png",
+                          },
+                          {
+                            name: "Bitcoin Core",
+                            logo: "/images/SoB_BitcoinCore.png",
+                          },
+                          {
+                            name: "Ark",
+                            logo: "/images/SoB_Ark.png",
+                          },
+                          {
+                            name: "Angor",
+                            logo: "/images/SoB_Angor.png",
+                          },
+                          {
+                            name: "Alby",
+                            logo: "/images/SoB_Alby.png",
+                          },
+                          {
+                            name: "Breez",
+                            logo: "/images/SoB_breez.png",
+                          },
+                        ],
+                        ESoC: [
+                          {
+                            name: "Hyperactive",
+                            logo: "https://www.esoc.dev/projects/icons/hyperactive-logo-square.png",
+                          },
+                          {
+                            name: "OpenML",
+                            logo: "https://www.esoc.dev/projects/icons/openml-logo-square.png",
+                          },
+                          {
+                            name: "Pixi",
+                            logo: "https://www.esoc.dev/projects/icons/pixi-logo-square.webp",
+                          },
+                          {
+                            name: "pgmpy",
+                            logo: "https://www.esoc.dev/projects/icons/pgmpy-logo-square.png",
+                          },
+                          {
+                            name: "Pykalman",
+                            logo: "https://www.esoc.dev/projects/icons/pykalman-logo-square.png",
+                          },
+                          {
+                            name: "Rattler",
+                            logo: "https://www.esoc.dev/projects/icons/rattler-logo-square.jpg",
+                          },
+                        ],
+                      }
+
+                      const currentOrgs =
+                        PROGRAM_ORGS[
+                          activeFilter as keyof typeof PROGRAM_ORGS
+                        ] || PROGRAM_ORGS["GSoC"]
+
+                      // Helper to generate circular orbital keyframes
+                      const getOrbitalKeyframes = (
+                        radius: number,
+                        startAngle: number
+                      ) => {
+                        const steps = 120
+                        const x = []
+                        const y = []
+                        for (let i = 0; i <= steps; i++) {
+                          const angle = startAngle + (i / steps) * 2 * Math.PI
+                          const valX = Math.cos(angle) * radius
+                          const valY = Math.sin(angle) * radius
+                          // Round to 3 decimals to avoid SSR hydration mismatches
+                          x.push(Math.round(valX * 1000) / 1000)
+                          y.push(Math.round(valY * 1000) / 1000)
+                        }
+                        return { x, y }
+                      }
+
+                      return currentOrgs.map((item, i) => {
+                        const radius = 225
+                        const startAngle =
+                          (i / currentOrgs.length) * 2 * Math.PI
+                        const { x, y } = getOrbitalKeyframes(radius, startAngle)
+
+                        return (
+                          <motion.div
+                            key={item.name}
+                            initial={{
+                              opacity: 0,
+                              scale: 0,
+                              x: x[0],
+                              y: y[0],
+                            }}
+                            animate={{
+                              opacity: 1,
+                              scale: 1,
+                              x: x,
+                              y: y,
+                            }}
+                            transition={{
+                              opacity: { duration: 0.5 },
+                              scale: { duration: 0.5 },
+                              x: {
+                                duration: 20,
+                                repeat: Infinity,
+                                ease: "linear",
+                              },
+                              y: {
+                                duration: 20,
+                                repeat: Infinity,
+                                ease: "linear",
+                              },
+                            }}
+                            className="absolute top-1/2 left-1/2 -ml-10 -mt-10 w-20 h-20"
+                          >
+                            {/* Floating Effect */}
+                            <motion.div
+                              animate={{ y: [0, -5, 0] }}
+                              transition={{
+                                duration: 3,
+                                repeat: Infinity,
+                                ease: "easeInOut",
+                                delay: i * 0.2,
+                              }}
+                              className="w-full h-full flex items-center justify-center p-1 cursor-pointer hover:scale-125 transition-transform drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]"
+                            >
+                              <div className="relative w-full h-full">
+                                <Image
+                                  src={item.logo}
+                                  alt={item.name}
+                                  fill
+                                  className="object-contain"
+                                  unoptimized
+                                />
+                              </div>
+                            </motion.div>
+                            <motion.div
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-md bg-black/50 backdrop-blur-sm border border-white/10 text-[10px] text-white"
+                            >
+                              {item.name}
+                            </motion.div>
+                          </motion.div>
+                        )
+                      })
+                    })()}
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Feature 04: Mentorship & Reviews */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center relative z-10 mt-32">
+          {/* Left Side: Visual */}
+          <div className="relative order-2 lg:order-1 h-[500px] w-full bg-neutral-900/50 rounded-2xl border border-white/10 overflow-hidden shadow-2xl flex flex-col items-center justify-center p-8 group">
+            <div className="absolute inset-0 bg-gradient-to-bl from-purple-500/5 via-transparent to-pink-500/5" />
+
+            {/* Calendar Card */}
+            <div
+              onClick={() => router.push("/login")}
+              className="relative w-72 bg-neutral-900 border border-white/10 rounded-2xl p-6 shadow-2xl z-10 group-hover:-translate-y-2 transition-transform duration-500 cursor-pointer"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-xs font-semibold text-neutral-400 uppercase tracking-wider">
+                  Upcoming Session
+                </span>
+                <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center">
+                  <Video className="w-4 h-4 text-white" />
+                </div>
+              </div>
+              <div className="flex items-center gap-4 mb-6">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500 to-indigo-500 flex items-center justify-center text-lg font-bold">
+                  JD
+                </div>
+                <div>
+                  <div className="font-bold text-white">Jane Doe</div>
+                  <div className="text-xs text-neutral-400">
+                    Senior Engineer @ Google
+                  </div>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center gap-3 text-sm text-neutral-300">
+                  <Calendar className="w-4 h-4 text-purple-400" />
+                  <span>Tomorrow, 10:00 AM</span>
+                </div>
+                <div className="flex items-center gap-3 text-sm text-neutral-300">
+                  <Clock className="w-4 h-4 text-pink-400" />
+                  <span>45 Minutes</span>
+                </div>
+              </div>
+              <div className="mt-6">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    router.push("/login")
+                  }}
+                  className="w-full py-2 rounded-lg bg-white text-black text-sm font-semibold hover:bg-neutral-200 transition-colors"
+                >
+                  Join Call
+                </button>
+              </div>
+            </div>
+
+            {/* Floating Review Cards */}
+            <motion.div
+              animate={{ y: [0, 10, 0] }}
+              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+              onClick={() => router.push("/login")}
+              className="absolute top-12 right-12 bg-neutral-800/90 backdrop-blur-md border border-white/10 p-3 rounded-xl flex items-center gap-3 shadow-xl z-0 cursor-pointer"
+            >
+              <div className="w-8 h-8 rounded-lg bg-red-500/20 flex items-center justify-center">
+                <FileText className="w-4 h-4 text-red-400" />
+              </div>
+              <div>
+                <div className="text-sm font-medium text-white">Resume.pdf</div>
+                <div className="text-[10px] text-green-400 flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3" /> Reviewed
+                </div>
+              </div>
+            </motion.div>
+
+            <motion.div
+              animate={{ y: [0, -10, 0] }}
+              transition={{
+                duration: 5,
+                repeat: Infinity,
+                ease: "easeInOut",
+                delay: 1,
+              }}
+              onClick={() => router.push("/login")}
+              className="absolute bottom-20 left-12 bg-neutral-800/90 backdrop-blur-md border border-white/10 p-3 rounded-xl flex items-center gap-3 shadow-xl z-20 cursor-pointer"
+            >
+              <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
+                <FileText className="w-4 h-4 text-blue-400" />
+              </div>
+              <div>
+                <div className="text-sm font-medium text-white">
+                  GSoC Proposal
+                </div>
+                <div className="text-[10px] text-yellow-400 flex items-center gap-1">
+                  <MessageSquare className="w-3 h-3" /> Comments Added
+                </div>
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Right Side: Content */}
+          <div className="flex flex-col gap-8 z-10 order-1 lg:order-2">
+            <div>
+              <div className="flex items-center gap-4 mb-6">
+                <div className="h-px w-12 bg-pink-500"></div>
+                <span className="text-pink-400 font-mono text-sm tracking-widest uppercase">
+                  Feature 04 · Expert Guidance
+                </span>
+              </div>
+              <h3 className="text-4xl md:text-5xl font-bold leading-tight mb-4">
+                <span className="text-white">Expert Guidance </span>
+                <span className="bg-clip-text text-transparent bg-gradient-to-r from-pink-400 to-rose-400">
+                  1:1 Sessions
+                </span>
+              </h3>
+              <p className="text-lg text-neutral-400 leading-relaxed max-w-xl">
+                Connect personally with mentors. Schedule video calls for
+                in-depth guidance, mock interviews, or career advice.
+              </p>
+              <p className="text-lg text-neutral-400 leading-relaxed max-w-xl mt-4">
+                Get your critical documents reviewed. Receive detailed feedback
+                on your Resume, Cover Letter, and Project Proposals to stand
+                out.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-4">
+              {[
+                "Personalized 1:1 Video Sessions",
+                "Resume & Cover Letter Reviews",
+                "Project Proposal Feedback",
+                "Mock Interviews",
+              ].map((item, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <div className="w-5 h-5 rounded-full bg-pink-500/20 flex items-center justify-center">
+                    <Check className="w-3 h-3 text-pink-400" />
+                  </div>
+                  <span className="text-neutral-300">{item}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-2">
+              <button
+                onClick={() => router.push("/login")}
+                className="relative inline-flex h-12 overflow-hidden rounded-full p-[1px] focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 focus:ring-offset-slate-50 cursor-pointer"
+              >
+                <span className="absolute inset-[-1000%] animate-[spin_2s_linear_infinite] bg-[conic-gradient(from_90deg_at_50%_50%,#E2CBFF_0%,#393BB2_50%,#E2CBFF_100%)]" />
+                <span className="inline-flex h-full w-full cursor-pointer items-center justify-center rounded-full bg-slate-950 px-8 py-1 text-sm font-medium text-white backdrop-blur-3xl">
+                  Book a Mentor <ArrowRight className="ml-2 w-4 h-4" />
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export default Features
